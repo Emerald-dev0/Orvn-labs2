@@ -27,6 +27,29 @@ export const inquirySchema = z.object({
 
 export type InquiryInput = z.infer<typeof inquirySchema>;
 
+/**
+ * The public "Get in touch" form on a published profile. Same guarantees as the property form,
+ * minus the property: the workspace comes from the published username, not the client.
+ */
+export const profileInquirySchema = z.object({
+  name: z.string().trim().max(120).optional().or(z.literal('')),
+  email: emailField,
+  phone: z
+    .string()
+    .trim()
+    .max(40)
+    .regex(/^[0-9+()\-.\s]*$/, 'Enter a phone number or leave it blank')
+    .optional()
+    .or(z.literal('')),
+  message: z.string().trim().min(10, 'A sentence or two, please').max(4000),
+  consent: z.literal('on', { message: 'Please accept the privacy notice to send this' }),
+  requestToken: requestTokenField,
+  website: z.literal('').optional(),
+  source: z.string().trim().max(120).optional(),
+});
+
+export type ProfileInquiryInput = z.infer<typeof profileInquirySchema>;
+
 export function firstIssue(error: z.ZodError): string {
   return error.issues[0]?.message ?? 'Check the form and try again.';
 }

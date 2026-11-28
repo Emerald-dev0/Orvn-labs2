@@ -93,6 +93,15 @@ as $$
   )
 $$;
 
+create or replace function app_site_is_published(ws uuid) returns boolean
+language sql stable security definer set search_path = public, pg_temp
+as $$
+  select exists (
+    select 1 from professional_profiles pp
+    where pp.workspace_id = ws and pp.published_at is not null
+  )
+$$;
+
 -- ---------------------------------------------------------------------------
 -- Tenancy
 -- ---------------------------------------------------------------------------
@@ -216,6 +225,16 @@ create policy inquiries_public_insert on inquiries for insert to orrei_public
     and property_id is not null
     and workspace_id = app_property_workspace(property_id)
     and app_property_is_public(property_id)
+  );
+-- A profile-level inquiry (the public "Get in touch" form) has no property. It is allowed only
+-- into a workspace whose site is published, and the workspace id is derived server-side from the
+-- published username, never sent by the client.
+drop policy if exists inquiries_public_profile_insert on inquiries;
+create policy inquiries_public_profile_insert on inquiries for insert to orrei_public
+  with check (
+    consent = true
+    and property_id is null
+    and app_site_is_published(workspace_id)
   );
 
 alter table analytics_events enable row level security;

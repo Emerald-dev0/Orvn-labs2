@@ -3,6 +3,8 @@ import { SIZES, mediaUrl, srcSetFor } from '@/lib/images';
 import { notFound } from 'next/navigation';
 import { getPublicSite, listPortfolio } from '../../../lib/data/public-site';
 import { roleLabel } from '../../../lib/onboarding';
+import { randomToken } from '../../../lib/crypto';
+import ProfileInquiryForm from './ProfileInquiryForm';
 
 export const dynamic = 'force-dynamic';
 
@@ -52,6 +54,8 @@ export default async function PublicSitePage({ params }) {
 
   const portfolio = await listPortfolio(site.workspaceId);
   const markets = Array.isArray(site.markets) ? site.markets.slice(0, 6) : [];
+  const requestToken = randomToken(16);
+  const canInquire = Boolean(site.contactEmail);
 
   return (
     <div className="pub">
@@ -67,8 +71,8 @@ export default async function PublicSitePage({ params }) {
             </span>
             {site.businessName}
           </Link>
-          {site.contactEmail ? (
-            <a className="pub-cta" href={`mailto:${site.contactEmail}`}>
+          {canInquire ? (
+            <a className="pub-cta" href="#inquire">
               Get in touch
             </a>
           ) : null}
@@ -90,9 +94,9 @@ export default async function PublicSitePage({ params }) {
                 <h1 className="pub-title">{site.headline ?? site.businessName}</h1>
                 {site.bio ? <p className="pub-lede">{site.bio}</p> : null}
                 <div className="pub-hero-actions">
-                  {site.contactEmail ? (
-                    <a className="pub-btn is-dark" href={`mailto:${site.contactEmail}`}>
-                      Email {site.businessName}
+                  {canInquire ? (
+                    <a className="pub-btn is-dark" href="#inquire">
+                      Get in touch
                     </a>
                   ) : null}
                   {portfolio.length > 0 ? (
@@ -101,6 +105,13 @@ export default async function PublicSitePage({ params }) {
                     </a>
                   ) : null}
                 </div>
+                {site.contactPhone ? (
+                  <p className="pub-lede" style={{ margin: 0 }}>
+                    <a href={`tel:${site.contactPhone}`} style={{ color: 'inherit' }}>
+                      {site.contactPhone}
+                    </a>
+                  </p>
+                ) : null}
               </div>
 
               {site.coverKey ? (
@@ -207,6 +218,19 @@ export default async function PublicSitePage({ params }) {
                   </div>
                 ))}
               </div>
+            </div>
+          </section>
+        ) : null}
+
+        {canInquire ? (
+          <section className="pub-section" style={{ paddingTop: 0 }}>
+            <div className="pub-wrap">
+              <ProfileInquiryForm
+                username={site.username}
+                businessName={site.businessName}
+                contactEmail={site.contactEmail}
+                requestToken={requestToken}
+              />
             </div>
           </section>
         ) : null}

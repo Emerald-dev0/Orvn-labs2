@@ -453,7 +453,9 @@ export async function listInquiryCards(userId: string, workspaceId: string): Pro
       email: row.email,
       phone: row.phone ?? '',
       propertyId: row.propertyId,
-      property: row.propertyTitle ?? 'A property that has since been removed',
+      property: row.propertyId
+        ? row.propertyTitle ?? 'A property that has since been removed'
+        : 'Direct message',
       message: row.message,
       when: timeAgo(row.createdAt),
       status: row.status,
