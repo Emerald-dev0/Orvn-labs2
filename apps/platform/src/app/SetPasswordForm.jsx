@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, ShieldCheck } from 'lucide-react';
-import { authClient } from '../../lib/auth-client';
+import { setPasswordAction } from '../../app/set-password/actions';
 
 const MIN = 10;
 
@@ -36,14 +36,15 @@ export default function SetPasswordForm({ next = '/dashboard' }) {
       return;
     }
     setStatus('pending');
-    try {
-      const result = await authClient.setPassword({ newPassword: password });
-      if (result?.error) throw result.error;
-      router.push(next);
-    } catch {
+    const formData = new FormData();
+    formData.set('newPassword', password);
+    const result = await setPasswordAction({ status: 'idle' }, formData);
+    if (result.status === 'error') {
       setStatus('idle');
-      setError('We could not set that password. Try again.');
+      setError(result.message);
+      return;
     }
+    router.push(next);
   }
 
   return (
