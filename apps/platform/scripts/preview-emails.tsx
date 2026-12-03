@@ -16,6 +16,7 @@ import { InquiryNotification } from '../emails/InquiryNotification';
 import { BetaApplication } from '../emails/BetaApplication';
 import { EarlyAccessReceived } from '../emails/EarlyAccessReceived';
 import { ContactMessage } from '../emails/ContactMessage';
+import { Welcome } from '../emails/Welcome';
 
 const outDir = path.join(process.cwd(), 'public', 'preview-emails');
 
@@ -102,6 +103,10 @@ const samples = [
         adminUrl="https://orvnlabs.com/admin/early-access#9f2c1a7e-5b6d-4c8a-9e10-2f3b4c5d6e7f"
       />
     ),
+  },
+  {
+    name: 'welcome',
+    element: <Welcome firstName="Ada" />,
   },
 ];
 

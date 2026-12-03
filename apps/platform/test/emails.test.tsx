@@ -7,6 +7,7 @@ import { inquiryNotificationEmail } from '../lib/emails/inquiry-notification';
 import { betaApplicationEmail } from '../lib/emails/beta-application';
 import { contactMessageEmail } from '../lib/emails/contact-message';
 import { earlyAccessReceivedEmail } from '../lib/emails/early-access-received';
+import { welcomeEmail } from '../lib/emails/welcome';
 import { Invitation } from '../emails/Invitation';
 import { InquiryNotification } from '../emails/InquiryNotification';
 
@@ -206,6 +207,30 @@ describe('contact message', () => {
   });
 });
 
+
+describe('welcome', () => {
+  const base = { to: 'ada@example.com', name: 'Ada Okonkwo' };
+
+  it('substitutes the first name in both halves and carries the subject', async () => {
+    const message = await welcomeEmail(base);
+
+    expect(message.subject).toBe("You're in. Welcome to ORREI.");
+    expect(message.replyTo).toBe('hello@orvnlabs.com');
+    expect(message.text).toContain('Hi Ada,');
+    expect(message.html).toContain('Ada');
+    expect(message.text).not.toContain('{{first_name}}');
+    expect(message.html).not.toContain('{{first_name}}');
+  });
+
+  it('keeps the product name and the reply invitation, with no executable markup', async () => {
+    const message = await welcomeEmail(base);
+
+    expect(message.text).toContain('Welcome to ORREI.');
+    expect(message.text).toContain('just reply to this email');
+    expect(message.html).toContain('ORREI');
+    expect(hasTag(message.html ?? '')).toBe(false);
+  });
+});
 
 describe('early-access confirmation', () => {
   const base = {
