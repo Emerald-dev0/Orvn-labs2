@@ -437,7 +437,7 @@ Each requirement below has: **Release/Owner, Purpose, Entry, Workflow, Inputs/Ou
 - **Acceptance:** new invited user signs in; unknown user cannot infer enrollment; expired token fails; sign-out removes access; a session cannot access another account.
 - **Measurement:** invite activation; auth success/fail by category; support incidents.
 - **Dependencies:** identity provider, email service, role policy.
-- **Sign-in page copy:** Heading "Sign in to your ORREI workspace." Note: "Only invited beta members can currently access ORREI. Enter your email to receive a secure sign-in link. Your private workspace is not publicly visible." **D01: magic link only.** No password field, "create password" or "forgot password" link exists in V1. Do not state device-only session behavior without proof. Links are single-use with 15-minute expiry. Set `noindex`.
+- **Sign-in page copy:** Heading "Sign in to your ORREI workspace." Note: "Only invited beta members can currently access ORREI. Your private workspace is not publicly visible." **D01 (amended 2026-12-01): password + second factor.** The page offers password sign-in and a "forgot password" link, with a single-use email link (15-minute expiry) as a recovery path. A new account must create a password at first sign-in; privileged accounts must enrol a TOTP second factor. Do not state device-only session behavior without proof. Set `noindex`.
 
 ### AUTH-02 — Onboarding and basic account setup
 
@@ -1103,7 +1103,7 @@ A release is accepted only when every test below is demonstrated on staging with
 | AT-18 | Honest analytics | A new account shows zero activity; no illustrative figures appear in a real account; counts come from real events |
 | AT-19 | Export versioning | A generated deal sheet carries a date/version; an older export is marked stale in-app after a price change |
 | AT-20 | Claims audit | Every public claim maps to a passing test; unbuilt capabilities are labelled illustrative or "designed to" |
-| AT-21 | Auth surface (D01) | The sign-in page exposes no password, "create password" or "forgot password" control; an expired or reused magic link fails cleanly |
+| AT-21 | Auth surface (D01, amended 2026-12-01) | A new account is required to create a password at first sign-in before it can use the product; password sign-in works thereafter; a privileged account cannot reach the product without a second factor; an expired or reused magic link fails cleanly; the sign-in form does not reveal whether an address has an account |
 | AT-22 | Declared limits (D03, D18) | An unsupported property type, file type or size is refused with a stated reason before upload; the numbers shown in the UI equal the numbers enforced server-side |
 | AT-23 | Location disclosure (D07) | A property published on the default setting exposes area only — not street address — in the page, the API payload and the map |
 
@@ -1327,7 +1327,7 @@ These are a drafting framework, not a finished enforceable policy. Counsel and t
 
 | ID | Question | **Decision** | Rationale | Reopen trigger |
 |---|---|---|---|---|
-| D01 | Auth: email link or password? | **Magic link only.** No password field, no "create password," no "forgot password." Links single-use, 15-minute expiry. | One path = one failure surface. Two paths create enumeration and support load before the product has proved itself. | Beta users report sustained link friction across email clients, measured over at least 20 users |
+| D01 | Auth: email link or password? | **Amended 2026-12-01 (founder): password + second factor.** First sign-in is a single-use magic link (15-min expiry) that proves the address; a new account is then **required to set a password** before using the product, and signs in with password from then on. **Privileged accounts (operators, workspace owners) must enrol a TOTP second factor**; optional for everyone else. The magic link remains as a recovery path. Supersedes the 2026-11-13 "magic link only" decision. | The 2026-11-13 rationale (one path = one failure surface) is overridden by founder direction: a password is the durable credential early-access members expect, and MFA is required for privileged accounts (PRD §5, §14.5). The link stays so a forgotten password never locks anyone out. | Revisit if password + link support load exceeds the beta's capacity, or on a security review of the credential surface |
 | D02 | Are deal sheet PDFs a V1 blocker? | **Yes — in V1.** PUB-02 is required, not conditional. | Wholesale disposition is document-centric. A page alone does not replace the artefact buyers already expect. | Rendering proves unreliable in Phase 0; only then narrow the promise in writing *before* invites |
 | D03 | Launch property categories and countries | **`residential_land` and `SFR` only. US only.** `duplex`, `multifamily`, `other` hidden from the picker until each passes QA. | Doc 02/03 both scope US-first land + houses. Shipping a category that fails PROP-02's type-awareness test is worse than not offering it. | A category passes its own AT pass; founder adds it to the picker |
 | D04 | Supported source import formats | **Pasted plain text; uploaded PDF, JPEG, PNG.** Nothing else. **No portal import.** | These are the formats the extraction pipeline can be held accountable for. Everything else returns a transparent unsupported-format error. | A provider grants written API/ingestion rights and the format is validated (INT-01) |
@@ -1488,6 +1488,7 @@ These are general implementation guidance. State-specific privacy, marketing and
 | 2026-11-13 | v1.0 consolidated from Nov 13 document set | Founder (ORVN Labs) | §0–12 founder-authored; §13–23 completed from Drive sources |
 | 2026-11-13 | v1.1 — **all decisions D01–D18 resolved in §20** | ORVN Labs | Magic-link auth, PDF in V1, land+SFR only, four formats, retention defaults, file limits. No open choices remain |
 | 2026-11-13 | Repo documentation reconciled to this PRD | ORVN Labs | `docs/ROADMAP.md` rewritten and re-based on §§10/11/18/19/20/22; AGENTS.md and README.md updated; legacy docs (`docs/ROADMAP-DRAFT.md`, `docs/PLATFORM-BUILD-PLAN.md`, `docs/source/*`, `docs/review-2026-11-07-response.md`) bannered as superseded |
+| 2026-12-01 | v1.2 — **D01 amended: password + second factor** | Founder (ORVN Labs) | First sign-in stays a magic link; new accounts must set a password; privileged accounts (operators, owners) must enrol TOTP + backup codes; magic link kept as recovery. AT-21 and AUTH-01 copy rewritten to match. Adds `two_factor` table and `user.two_factor_enabled` (migration `0010`) |
 | | | | |
 
 **Decision log:** record every D-number closed here with date, choice and rationale.
