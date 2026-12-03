@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, Copy, Check, ShieldCheck, ShieldAlert } from 'lucide-react';
 import { authClient } from '../../lib/auth-client';
+import { twoFactorEnableFailure } from '../../lib/two-factor-messages';
 
 /**
  * Second-factor enrolment (TOTP) and recovery codes.
@@ -12,7 +13,7 @@ import { authClient } from '../../lib/auth-client';
  * not yet trusted. `verify` with a live 6-digit code is what turns it on. The codes are shown
  * once — the only moment they can be saved.
  */
-export default function TwoFactorSetup({ enabled = false, required = false, next = '/dashboard' }) {
+export default function TwoFactorSetup({ enabled = false, required = false, hasPassword = false, next = '/dashboard' }) {
   const router = useRouter();
   const [isEnabled, setIsEnabled] = useState(enabled);
   const [stage, setStage] = useState(enabled ? 'done' : 'idle'); // idle | enrolling | done
@@ -35,17 +36,33 @@ export default function TwoFactorSetup({ enabled = false, required = false, next
 
   async function beginEnrolment() {
     setError('');
+    if (hasPassword && !password) {
+      setError('Enter your current password to set up two-factor.');
+      return;
+    }
     setBusy(true);
     try {
-      const result = await authClient.twoFactor.enable({ method: 'totp' });
-      if (result?.error) throw result.error;
+      // Better Auth requires the current password to enable 2FA once a credential exists; a
+      // magic-link account with no password yet is allowed through with allowPasswordless.
+      // Send whatever was typed, not only when this render thought a password existed: the page
+      // can be older than the account (the password may have been set in another tab).
+      const result = await authClient.twoFactor.enable({
+        method: 'totp',
+        ...(password ? { password } : {}),
+      });
+      if (result?.error) {
+        const failure = twoFactorEnableFailure(result.error, { hasPassword });
+        setError(failure.message);
+        if (failure.refresh) router.refresh();
+        return;
+      }
       const totpURI = result?.totpURI || '';
       setUri(totpURI);
       setSecret(secretFromUri(totpURI));
       setCodes(result?.backupCodes || []);
       setStage('enrolling');
     } catch {
-      setError('We could not start two-factor setup. Try again.');
+      setError('We could not start two-factor setup. Check your connection and try again.');
     } finally {
       setBusy(false);
     }
@@ -177,6 +194,22 @@ export default function TwoFactorSetup({ enabled = false, required = false, next
               ? 'Two-factor is required for your account. Set it up once with an authenticator app.'
               : 'Two-factor is optional for your account. Set it up with an authenticator app for an extra layer.'}
           </p>
+          {hasPassword ? (
+            <div className="field">
+              <label className="field-label" htmlFor="tf-enable-password">
+                Current password
+              </label>
+              <input
+                id="tf-enable-password"
+                type="password"
+                className="input"
+                autoComplete="current-password"
+                placeholder="Confirm it is you"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+              />
+            </div>
+          ) : null}
           <button type="button" className="btn btn-primary btn-block" disabled={busy} onClick={beginEnrolment}>
             {busy ? 'Starting…' : 'Set up two-factor'}
             <ShieldCheck strokeWidth={2.2} />

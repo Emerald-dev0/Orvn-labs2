@@ -70,16 +70,19 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   assertAuthConfigured();
   const path = new URL(request.url).pathname;
-  try {
-    return await handler.POST(request);
-  } catch (error) {
-    if (path === '/api/auth/two-factor/enable') {
-      console.error('[auth] two-factor enable failed', {
-        name: error instanceof Error ? error.name : 'Error',
-        message: error instanceof Error ? error.message : String(error),
-        path,
-      });
-    }
-    throw error;
+  const response = await handler.POST(request);
+
+  // Better Auth answers a refusal with a JSON error body and a 4xx status; it does not throw, so a
+  // try/catch around the handler never sees one. Read the code from the response instead — the
+  // body itself is not logged, because a refusal can carry a password or a one-time token.
+  if (response.status >= 400 && response.status < 500) {
+    const body = await response.clone().json().catch(() => null);
+    console.warn('[auth] request refused', {
+      path,
+      status: response.status,
+      code: body?.code ?? null,
+    });
   }
+
+  return response;
 }

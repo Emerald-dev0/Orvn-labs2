@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation';
 import { getActiveWorkspace, getViewer } from '../../lib/access';
-import { isTwoFactorEnabled, mustUseTwoFactor } from '../../lib/account-security';
+import { hasPassword, isTwoFactorEnabled, mustUseTwoFactor } from '../../lib/account-security';
 import AuthShell from '../../src/app/AuthShell';
 import TwoFactorSetup from '../../src/app/TwoFactorSetup';
 
@@ -26,6 +26,7 @@ export default async function TwoFactorPage({ searchParams }) {
   const workspace = await getActiveWorkspace(viewer);
   const required = mustUseTwoFactor({ email: viewer.email, role: workspace?.role ?? null });
   const enabled = await isTwoFactorEnabled(viewer.userId);
+  const secured = await hasPassword(viewer.userId);
 
   // Privileged and already enrolled: nothing to do.
   if (required && enabled) redirect(next);
@@ -40,7 +41,7 @@ export default async function TwoFactorPage({ searchParams }) {
           : 'Add an authenticator app for an extra layer of protection.'
       }
     >
-      <TwoFactorSetup enabled={enabled} required={required} next={next} />
+      <TwoFactorSetup enabled={enabled} required={required} hasPassword={secured} next={next} />
     </AuthShell>
   );
 }
