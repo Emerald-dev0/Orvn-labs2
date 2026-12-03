@@ -1,5 +1,6 @@
 import { and, or, eq, ne, desc, asc, isNull, inArray } from 'drizzle-orm';
 import { databaseConfigured, withPublicDb, withUserDb } from '../db/tenant';
+import { adminDb } from '../db/admin';
 import {
   connections,
   messages,
@@ -7,6 +8,7 @@ import {
   professionalProfiles,
   workspaces,
 } from '../../db/schema';
+import { user as authUser } from '../../db/auth-schema';
 
 /**
  * The professional network read model.
@@ -162,7 +164,15 @@ export async function markThreadRead(viewerId: string, otherId: string): Promise
   });
 }
 
-/** Best-effort display info for a set of user ids, from their published profiles only. */
+/**
+ * Best-effort display info for a set of user ids.
+ *
+ * Published profiles resolve first (name, username, headline, role) through `withPublicDb`. Anyone
+ * still missing — a member whose profile is not published yet — is resolved from the Better Auth
+ * `user` row over the admin connection, so a connection request always shows a real name and, when
+ * the person has published, a link to their profile. Without this fallback the recipient of a
+ * request saw "ORREI member" with no way to view who was asking.
+ */
 export async function resolvePeople(userIds: string[]): Promise<Record<string, PersonInfo>> {
   const unique = Array.from(new Set(userIds.filter(Boolean)));
   const out: Record<string, PersonInfo> = {};
@@ -196,6 +206,27 @@ export async function resolvePeople(userIds: string[]): Promise<Record<string, P
       };
     }
   }
+
+  // Fallback for anyone not published: read the auth user row (name + email) over the owner
+  // connection. The `user` table has no RLS and holds no tenant data.
+  const missing = unique.filter((id) => !out[id]);
+  if (missing.length > 0) {
+    const users = await adminDb
+      .select({ id: authUser.id, name: authUser.name, email: authUser.email })
+      .from(authUser)
+      .where(inArray(authUser.id, missing));
+    for (const u of users) {
+      out[u.id] = {
+        userId: u.id,
+        profileId: null,
+        name: u.name?.trim() || u.email.split('@')[0] || 'ORREI member',
+        headline: null,
+        role: null,
+        username: null,
+      };
+    }
+  }
+
   return out;
 }
 

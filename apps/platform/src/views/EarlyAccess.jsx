@@ -80,6 +80,10 @@ export default function EarlyAccess() {
                     <label className="field-label" htmlFor="site">Website or professional profile</label>
                     <input id="site" name="site" maxLength={200} className="input" placeholder="Optional" />
                   </div>
+                  <div className="field span-2">
+                    <label className="field-label" htmlFor="heard_from">Where did you hear about us? <span style={{ color: 'var(--muted)', fontWeight: 400 }}>Optional</span></label>
+                    <input id="heard_from" name="heard_from" maxLength={200} className="input" placeholder="A colleague, a search, a post, an event…" />
+                  </div>
 
                   {/* Honeypot: a real person never fills this in. */}
                   <div className="field span-2" aria-hidden="true" style={{ position: 'absolute', left: '-9999px', width: 1, height: 1, overflow: 'hidden' }}>

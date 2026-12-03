@@ -55,7 +55,9 @@ export default async function PublicSitePage({ params }) {
   const portfolio = await listPortfolio(site.workspaceId);
   const markets = Array.isArray(site.markets) ? site.markets.slice(0, 6) : [];
   const requestToken = randomToken(16);
-  const canInquire = Boolean(site.contactEmail);
+  // The on-platform form ("chat on ORREI") is always available on a published profile; email and
+  // phone are shown as extra options only when the owner has added them.
+  const canInquire = true;
 
   return (
     <div className="pub">
@@ -229,6 +231,7 @@ export default async function PublicSitePage({ params }) {
                 username={site.username}
                 businessName={site.businessName}
                 contactEmail={site.contactEmail}
+                contactPhone={site.contactPhone}
                 requestToken={requestToken}
               />
             </div>
