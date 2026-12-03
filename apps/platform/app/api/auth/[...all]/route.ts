@@ -69,5 +69,17 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   assertAuthConfigured();
-  return handler.POST(request);
+  const path = new URL(request.url).pathname;
+  try {
+    return await handler.POST(request);
+  } catch (error) {
+    if (path === '/api/auth/two-factor/enable') {
+      console.error('[auth] two-factor enable failed', {
+        name: error instanceof Error ? error.name : 'Error',
+        message: error instanceof Error ? error.message : String(error),
+        path,
+      });
+    }
+    throw error;
+  }
 }
