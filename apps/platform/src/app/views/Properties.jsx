@@ -34,10 +34,16 @@ export default function Properties({ empty = false, items = properties }) {
         title="Properties"
         description="One record per property. Every page, deal sheet and summary is generated from it."
         actions={
-          <Link href="/properties/new" className="ws-btn is-lime">
-            <Icon name="add" size={16} strokeWidth={2.2} />
-            Create property
-          </Link>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <Link href="/trash" className="ws-btn is-quiet">
+              <Icon name="inquiries" size={16} strokeWidth={2} />
+              Trash
+            </Link>
+            <Link href="/properties/new" className="ws-btn is-lime">
+              <Icon name="add" size={16} strokeWidth={2.2} />
+              Create property
+            </Link>
+          </div>
         }
       />
 
