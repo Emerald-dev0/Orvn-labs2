@@ -71,6 +71,27 @@
       "when": 1795000000000,
       "tag": "0009_professional_network",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1795100000000,
+      "tag": "0010_password_two_factor",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1795200000000,
+      "tag": "0011_heard_from",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1795300000000,
+      "tag": "0012_property_trash",
+      "breakpoints": true
     }
   ]
 }

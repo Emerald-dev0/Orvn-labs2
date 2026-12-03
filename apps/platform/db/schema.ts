@@ -119,6 +119,9 @@ export const properties = pgTable(
     availabilityStatus: availabilityStatus('availability_status').notNull().default('available'),
     publicationStatus: publicationStatus('publication_status').notNull().default('draft'),
     publishedAt: timestamp('published_at', { withTimezone: true }),
+    /** Trash: when set, the property is hidden from every list and restorable for 30 days. */
+    deletedAt: timestamp('deleted_at', { withTimezone: true }),
+    deletedBy: text('deleted_by').references(() => user.id, { onDelete: 'set null' }),
     /** F08 requires an explicit attestation that the user has the right to publish. */
     rightsAttestedAt: timestamp('rights_attested_at', { withTimezone: true }),
     rightsAttestedBy: text('rights_attested_by').references(() => user.id, { onDelete: 'set null' }),
@@ -435,6 +438,8 @@ export const betaApplications = pgTable(
     currentTools: text('current_tools'),
     frustration: text('frustration'),
     website: text('website'),
+    /** Where the applicant heard about ORREI (optional). */
+    heardFrom: text('heard_from'),
     consent: boolean('consent').notNull().default(false),
     /** Optional, separate from the operational consent above. Never implied by it. */
     marketingConsent: boolean('marketing_consent').notNull().default(false),

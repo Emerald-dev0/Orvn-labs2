@@ -5,6 +5,7 @@ import { eq } from 'drizzle-orm';
 import { getActiveWorkspace, getViewer } from '../../lib/access';
 import { withUserDb } from '../../lib/db/tenant';
 import { professionalProfiles } from '../../db/schema';
+import { accountSecurityGate } from '../../lib/account-security';
 import OnboardingForm from '../../src/app/OnboardingForm';
 
 export const metadata = {
@@ -27,6 +28,10 @@ export default async function OnboardingPage() {
 
   const workspace = await getActiveWorkspace(viewer);
   if (!workspace) redirect('/no-workspace');
+
+  // A first sign-in must set a password (and, for owners, a second factor) before onboarding.
+  const gate = await accountSecurityGate(viewer, workspace.role, '/onboarding');
+  if (!gate.ok) redirect(gate.next);
 
   const [profile] = await withUserDb(viewer.userId, async (tx) =>
     tx

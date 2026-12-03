@@ -48,6 +48,7 @@ function SampleSettings() {
           <Row label="Owner" value={`${ws.owner.name} · ${ws.owner.email}`} />
         </Card>
         <SignInCard email={ws.owner.email} connected={false} />
+        <TwoFactorCard enabled={false} required={false} />
         <PrivacyCard />
         <BillingCard />
         <SupportCard />
@@ -56,19 +57,56 @@ function SampleSettings() {
   );
 }
 
-function SignInCard({ email, connected }) {
+function SignInCard({ email, connected, passwordSet = true }) {
   return (
     <Card>
       <div className="ws-section-head">
         <h2>Sign-in</h2>
       </div>
       <Row label="Email" value={email} />
-      <Row label="Method" value="Magic link — we email you a sign-in link. There is no password." />
+      <Row
+        label="Method"
+        value={
+          passwordSet
+            ? 'Password, with a sign-in link as backup'
+            : 'Sign-in link — set a password to use one next time'
+        }
+      />
       <p className="ws-small ws-muted" style={{ marginTop: 12 }}>
         {connected
-          ? 'Every sign-in sends a fresh, single-use link to your email. Links expire after fifteen minutes.'
-          : 'In a connected workspace every sign-in sends a fresh, single-use link to your email. Links expire after fifteen minutes.'}
+          ? 'Your password opens the workspace. A single-use sign-in link still works if you forget it; links expire after fifteen minutes.'
+          : 'In a connected workspace your password opens the workspace, and a single-use sign-in link still works if you forget it.'}
       </p>
+      <a href="/forgot-password" className="ws-btn is-quiet is-sm" style={{ marginTop: 10 }}>
+        Reset password
+      </a>
+    </Card>
+  );
+}
+
+/**
+ * Two-factor management. Enrolment itself happens on /two-factor, outside the workspace layout,
+ * where the authenticator secret and one-time backup codes are shown once.
+ */
+function TwoFactorCard({ enabled = false, required = false }) {
+  return (
+    <Card>
+      <div className="ws-section-head">
+        <h2>Two-factor</h2>
+        <span className={enabled ? 'ws-status' : 'ws-status is-quiet'}>
+          {enabled ? 'On' : required ? 'Required' : 'Off'}
+        </span>
+      </div>
+      <p className="ws-small ws-muted" style={{ marginTop: 0 }}>
+        {enabled
+          ? 'Your account asks for a code from your authenticator when you sign in.'
+          : required
+            ? 'Your account handles sensitive records, so a second factor is required.'
+            : 'Optional for your account. An authenticator app adds an extra layer.'}
+      </p>
+      <a href="/two-factor" className="ws-btn is-quiet is-sm" style={{ marginTop: 10 }}>
+        {enabled ? 'Manage two-factor' : 'Set up two-factor'}
+      </a>
     </Card>
   );
 }
@@ -204,7 +242,7 @@ export default function Settings({ data = null, showNotifications = false }) {
     return <SampleSettings />;
   }
 
-  const { workspace, owner, memberCount } = data;
+  const { workspace, owner, memberCount, security } = data;
 
   return (
     <>
@@ -225,7 +263,11 @@ export default function Settings({ data = null, showNotifications = false }) {
           <Row label="Members" value={`${memberCount} ${memberCount === 1 ? 'member' : 'members'}`} />
         </Card>
 
-        <SignInCard email={owner.email} connected />
+        <SignInCard email={owner.email} connected passwordSet={security?.passwordSet ?? true} />
+        <TwoFactorCard
+          enabled={security?.twoFactorEnabled ?? false}
+          required={security?.twoFactorRequired ?? false}
+        />
         <SessionsCard />
         {showNotifications ? <NotificationsCard /> : null}
         <PrivacyCard />

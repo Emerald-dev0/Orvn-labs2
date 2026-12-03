@@ -1,12 +1,13 @@
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { nextCookies } from 'better-auth/next-js';
-import { magicLink } from 'better-auth/plugins';
+import { magicLink, twoFactor } from 'better-auth/plugins';
 import { APIError } from 'better-auth/api';
 import { db } from './db';
 import * as schema from '../db/schema';
 import { sendEmail } from './email';
 import { signInLinkEmail } from './emails/sign-in-link';
+import { resetPasswordEmail } from './emails/reset-password';
 import { findUsableInvitation } from './invitations';
 import { magicLinkDecision } from './magic-link-gate';
 import { adminDb } from './db/admin';
@@ -38,7 +39,10 @@ async function deliver(message: Parameters<typeof sendEmail>[0]) {
  * - The beta is invitation-only. Sign-in — creation included — passes through one gate below:
  *   a usable invitation for that exact address, or an address on the operator allowlist.
  *   There is no open sign-up route to forget to disable.
- * - D01: magic link only. There is no password surface anywhere in the product.
+ * - D01 (amended 2026-12-01 by the founder): the first sign-in is a magic link, which proves the
+ *   address before anything exists. A new account is then required to set a password before it can
+ *   use the product, and password + second factor is the way back in from then on. The magic link
+ *   stays as a recovery path so nobody is locked out. AT-21 is rewritten to match.
  * - Sessions are httpOnly, secure in production, same-site lax, and rotate their expiry on use.
  * - The sign-in form always answers the same way, so the form cannot be used to enumerate
  *   which addresses have accounts.
@@ -94,8 +98,30 @@ export const auth = betterAuth({
       session: schema.session,
       account: schema.account,
       verification: schema.verification,
+      twoFactor: schema.twoFactor,
     },
   }),
+
+  /**
+   * Email + password. Account creation is still invitation-only (the hook below), so this does
+   * not open sign-up: a password can only be set on an account that already exists. A new
+   * account, created by its first magic link, is pushed to /set-password by the app gate.
+   */
+  emailAndPassword: {
+    enabled: true,
+    minPasswordLength: 10,
+    maxPasswordLength: 128,
+    requireEmailVerification: false,
+    sendResetPassword: async ({ user, url }) => {
+      await deliver(
+        await resetPasswordEmail({
+          to: user.email,
+          url,
+          expiresAt: new Date(Date.now() + 60 * 60 * 1000),
+        }),
+      );
+    },
+  },
 
   session: {
     expiresIn: 60 * 60 * 24 * 30,
@@ -123,6 +149,10 @@ export const auth = betterAuth({
     max: 60,
     customRules: {
       '/send-magic-link': { window: 60 * 15, max: 5 },
+      '/sign-in/magic-link': { window: 60 * 15, max: 5 },
+      '/sign-in/email': { window: 60 * 15, max: 10 },
+      '/request-password-reset': { window: 60 * 15, max: 5 },
+      '/two-factor/verify': { window: 60 * 15, max: 10 },
     },
   },
 
@@ -160,6 +190,13 @@ export const auth = betterAuth({
 
   plugins: [
     nextCookies(),
+    twoFactor({
+      issuer: 'ORREI',
+      // A magic-link account has no credential yet; allowPasswordless lets it enrol a second
+      // factor before a password exists. Once a password exists, it is required to change 2FA.
+      allowPasswordless: true,
+      accountLockout: { enabled: true, maxFailedAttempts: 10, durationSeconds: 15 * 60 },
+    }),
     magicLink({
       // D01: single-use link, 15-minute expiry.
       expiresIn: 60 * 15,

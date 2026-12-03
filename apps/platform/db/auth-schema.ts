@@ -1,4 +1,4 @@
-import { boolean, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
+import { boolean, integer, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
 
 /** Better Auth core tables. Keep in sync with the installed better-auth version. */
 
@@ -8,8 +8,31 @@ export const user = pgTable('user', {
   email: text('email').notNull().unique(),
   emailVerified: boolean('email_verified').notNull().default(false),
   image: text('image'),
+  // Two-factor plugin: whether this account has a second factor enrolled. The secret and
+  // backup codes live in the `twoFactor` table below, never on the user row.
+  twoFactorEnabled: boolean('two_factor_enabled').notNull().default(false),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
+ * Two-factor enrolment: one row per user that has turned on TOTP.
+ *
+ * `secret` is the shared TOTP secret and `backupCodes` the hashed one-time codes; both are
+ * `returned: false` in the plugin schema, so they never travel to the browser. The table is
+ * reached only through Better Auth over the owner connection — it holds no tenant data and has
+ * no RLS policy, the same as `user`, `session`, `account` and `verification`.
+ */
+export const twoFactor = pgTable('two_factor', {
+  id: text('id').primaryKey(),
+  secret: text('secret').notNull(),
+  backupCodes: text('backup_codes').notNull(),
+  userId: text('user_id')
+    .notNull()
+    .references(() => user.id, { onDelete: 'cascade' }),
+  verified: boolean('verified').notNull().default(true),
+  failedVerificationCount: integer('failed_verification_count').notNull().default(0),
+  lockedUntil: timestamp('locked_until', { withTimezone: true }),
 });
 
 export const session = pgTable('session', {

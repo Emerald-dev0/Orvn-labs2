@@ -6,6 +6,7 @@ import { professionalProfiles } from '../db/schema';
 import { countUnreadInquiries } from './data/workspace';
 import { networkCounts, type NetworkCounts } from './data/network';
 import { needsOnboarding } from './onboarding';
+import { accountSecurityGate } from './account-security';
 
 /**
  * One place that decides whether the product screens are looking at a database or at the
@@ -80,6 +81,12 @@ export async function loadAppContext(): Promise<AppContext> {
 
   const workspace = await getActiveWorkspace(viewer);
   if (!workspace) redirect('/no-workspace');
+
+  // Account-security gate (founder decision 2026-12-01): every account must set a password, and
+  // privileged accounts (operators, owners) must enrol a second factor, before the product opens.
+  // /set-password and /two-factor live outside this layout, so the detour cannot loop.
+  const gate = await accountSecurityGate(viewer, workspace.role, '/dashboard');
+  if (!gate.ok) redirect(gate.next);
 
   // First-run gate: a fresh workspace sends everyone through the onboarding step until it is
   // done or skipped. Existing accounts see it once after this ships; /onboarding itself never
