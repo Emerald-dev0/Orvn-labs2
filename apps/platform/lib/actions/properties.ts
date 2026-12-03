@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, lt, sql } from 'drizzle-orm';
 import { requireEditor, requireOwner, requireWorkspace } from '../access';
 import { withUserDb } from '../db/tenant';
 import { properties, propertyDetails } from '../../db/schema';
@@ -811,4 +811,158 @@ export async function quickPublish(propertyId: string): Promise<void> {
 
   revalidatePath('/properties');
   revalidatePath(`/w/${workspace.username}`);
+}
+
+/**
+ * Trash. A deleted property is hidden from every list but kept for 30 days, restorable.
+ *
+ * - `trashProperty` unpublishes first (so the public page and its files stop resolving) and then
+ *   stamps `deleted_at`. Editors can trash; only an owner can delete forever.
+ * - `restoreProperty` clears the stamp; the property returns to its prior publication state.
+ * - `deletePropertyForever` is the irreversible step, owner-only, and only on an already-trashed row.
+ * - `purgeExpiredTrash` is the 30-day sweep. It runs lazily when the trash screen is opened and is
+ *   also exposed as a script for a scheduled job.
+ */
+export async function trashProperty(_previous: ActionState, formData: FormData): Promise<ActionState> {
+  const { viewer, workspace } = await requireEditor();
+  const parsed = propertyIdSchema.safeParse({ propertyId: text(formData, 'propertyId') });
+  if (!parsed.success) return { status: 'error', message: 'Unknown property.' };
+
+  const propertyId = parsed.data.propertyId;
+  let missing = false;
+
+  await withUserDb(viewer.userId, async (tx) => {
+    const [row] = await tx
+      .select({ publicationStatus: properties.publicationStatus })
+      .from(properties)
+      .where(and(eq(properties.id, propertyId), eq(properties.workspaceId, workspace.id)))
+      .limit(1);
+    if (!row) { missing = true; return; }
+
+    if (row.publicationStatus === 'published') {
+      await unpublishProperty(tx, { propertyId, workspaceId: workspace.id, actorId: viewer.userId });
+    }
+
+    await tx
+      .update(properties)
+      .set({ deletedAt: new Date(), deletedBy: viewer.userId, updatedAt: new Date() })
+      .where(and(eq(properties.id, propertyId), eq(properties.workspaceId, workspace.id)));
+
+    await recordAudit(
+      {
+        workspaceId: workspace.id,
+        actorId: viewer.userId,
+        action: 'property.trashed',
+        targetType: 'property',
+        targetId: propertyId,
+      },
+      tx,
+    );
+  });
+
+  if (missing) return { status: 'error', message: 'That property is not in this workspace.' };
+
+  revalidatePath('/properties');
+  revalidatePath('/trash');
+  revalidatePath(`/w/${workspace.username}`);
+  return { status: 'ok', message: 'Moved to trash. You can restore it within 30 days.' };
+}
+
+export async function restoreProperty(_previous: ActionState, formData: FormData): Promise<ActionState> {
+  const { viewer, workspace } = await requireEditor();
+  const parsed = propertyIdSchema.safeParse({ propertyId: text(formData, 'propertyId') });
+  if (!parsed.success) return { status: 'error', message: 'Unknown property.' };
+
+  const propertyId = parsed.data.propertyId;
+  let restored = false;
+
+  await withUserDb(viewer.userId, async (tx) => {
+    const changed = await tx
+      .update(properties)
+      .set({ deletedAt: null, deletedBy: null, updatedAt: new Date() })
+      .where(
+        and(
+          eq(properties.id, propertyId),
+          eq(properties.workspaceId, workspace.id),
+          sql`${properties.deletedAt} is not null`,
+        ),
+      )
+      .returning({ id: properties.id });
+    restored = changed.length > 0;
+
+    if (restored) {
+      await recordAudit(
+        {
+          workspaceId: workspace.id,
+          actorId: viewer.userId,
+          action: 'property.restored',
+          targetType: 'property',
+          targetId: propertyId,
+        },
+        tx,
+      );
+    }
+  });
+
+  if (!restored) return { status: 'error', message: 'That property is not in the trash.' };
+
+  revalidatePath('/properties');
+  revalidatePath('/trash');
+  return { status: 'ok', message: 'Restored to properties.' };
+}
+
+export async function deletePropertyForever(_previous: ActionState, formData: FormData): Promise<ActionState> {
+  const { viewer, workspace } = await requireOwner();
+  const parsed = propertyIdSchema.safeParse({ propertyId: text(formData, 'propertyId') });
+  if (!parsed.success) return { status: 'error', message: 'Unknown property.' };
+
+  const propertyId = parsed.data.propertyId;
+  let removed = false;
+
+  await withUserDb(viewer.userId, async (tx) => {
+    const gone = await tx
+      .delete(properties)
+      .where(
+        and(
+          eq(properties.id, propertyId),
+          eq(properties.workspaceId, workspace.id),
+          sql`${properties.deletedAt} is not null`,
+        ),
+      )
+      .returning({ id: properties.id });
+    removed = gone.length > 0;
+
+    if (removed) {
+      await recordAudit(
+        {
+          workspaceId: workspace.id,
+          actorId: viewer.userId,
+          action: 'property.deleted',
+          targetType: 'property',
+          targetId: propertyId,
+        },
+        tx,
+      );
+    }
+  });
+
+  if (!removed) return { status: 'error', message: 'That property is not in the trash.' };
+
+  revalidatePath('/trash');
+  return { status: 'ok', message: 'Deleted permanently.' };
+}
+
+/** The 30-day sweep. Returns how many rows were purged. Safe to call repeatedly. */
+export async function purgeExpiredTrash(): Promise<number> {
+  const { viewer, workspace } = await requireOwner();
+  const cutoff = new Date(Date.now() - 30 * 86_400_000);
+
+  return withUserDb(viewer.userId, async (tx) => {
+    // `deleted_at < cutoff` is null-safe: rows still in the live list (null) never match.
+    const gone = await tx
+      .delete(properties)
+      .where(and(eq(properties.workspaceId, workspace.id), lt(properties.deletedAt, cutoff)))
+      .returning({ id: properties.id });
+    return gone.length;
+  });
 }

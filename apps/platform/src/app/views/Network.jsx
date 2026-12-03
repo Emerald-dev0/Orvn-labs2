@@ -18,12 +18,24 @@ function initials(name = '') {
 }
 
 function Person({ info, subtitle }) {
+  const name = info?.name ?? 'ORREI member';
   return (
-    <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+    <div style={{ display: 'flex', gap: 12, alignItems: 'center', minWidth: 0 }}>
       <Avatar initials={initials(info?.name)} />
       <div style={{ minWidth: 0 }}>
-        <div style={{ fontWeight: 600 }}>{info?.name ?? 'ORREI member'}</div>
+        {info?.username ? (
+          <Link href={`/w/${info.username}`} style={{ fontWeight: 600, color: 'inherit', textDecoration: 'none' }}>
+            {name}
+          </Link>
+        ) : (
+          <div style={{ fontWeight: 600 }}>{name}</div>
+        )}
         {subtitle ?? (info?.role ? <div className="ws-small ws-muted">{info.role}</div> : null)}
+        {info?.username ? (
+          <Link href={`/w/${info.username}`} className="ws-small ws-muted" style={{ textDecoration: 'underline' }}>
+            View profile
+          </Link>
+        ) : null}
       </div>
     </div>
   );

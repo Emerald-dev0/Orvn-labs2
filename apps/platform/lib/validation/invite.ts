@@ -24,6 +24,8 @@ export const betaApplySchema = z.object({
   currentTools: z.string().trim().max(1000).optional().or(z.literal('')),
   frustration: z.string().trim().max(1000).optional().or(z.literal('')),
   website: z.string().trim().max(200).optional().or(z.literal('')),
+  /** "Where did you hear about us?" — optional, free text or a picked option. */
+  heardFrom: z.string().trim().max(200).optional().or(z.literal('')),
   /** Consent is a real checkbox, not a footnote. */
   consent: z.literal('on', { message: 'Please agree to be contacted about the beta' }),
   /** Optional product/development updates. Separate stream; never implied by `consent`. */

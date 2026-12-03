@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, ne, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, isNull, ne, sql } from 'drizzle-orm';
 import { withUserDb } from '../db/tenant';
 import {
   analyticsEvents,
@@ -238,7 +238,7 @@ export async function listPropertyCards(userId: string, workspaceId: string): Pr
     const rows = await tx
       .select()
       .from(properties)
-      .where(eq(properties.workspaceId, workspaceId))
+      .where(and(eq(properties.workspaceId, workspaceId), isNull(properties.deletedAt)))
       .orderBy(desc(properties.updatedAt));
 
     if (rows.length === 0) return [];
@@ -273,6 +273,54 @@ export async function listPropertyCards(userId: string, workspaceId: string): Pr
   });
 }
 
+export type TrashedCard = {
+  id: string;
+  title: string;
+  place: string;
+  type: string;
+  status: string;
+  deletedAt: string;
+  daysLeft: number;
+};
+
+/**
+ * Properties in the trash: soft-deleted, restorable for 30 days. Read through `withUserDb` so RLS
+ * still scopes to the workspace membership; the `deleted_at is not null` predicate is what makes it
+ * the trash rather than the live list.
+ */
+export async function listTrashedCards(userId: string, workspaceId: string): Promise<TrashedCard[]> {
+  return withUserDb(userId, async (tx) => {
+    const rows = await tx
+      .select({
+        id: properties.id,
+        title: properties.title,
+        city: properties.city,
+        region: properties.region,
+        propertyType: properties.propertyType,
+        publicationStatus: properties.publicationStatus,
+        deletedAt: properties.deletedAt,
+      })
+      .from(properties)
+      .where(and(eq(properties.workspaceId, workspaceId), sql`${properties.deletedAt} is not null`))
+      .orderBy(desc(properties.deletedAt));
+
+    const now = Date.now();
+    return rows.map((row) => {
+      const deleted = row.deletedAt ? new Date(row.deletedAt) : new Date(now);
+      const daysLeft = Math.max(0, 30 - Math.floor((now - deleted.getTime()) / 86_400_000));
+      return {
+        id: row.id,
+        title: row.title,
+        place: [row.city, row.region].filter(Boolean).join(', ') || 'No place recorded',
+        type: typeLabel(row.propertyType),
+        status: row.publicationStatus,
+        deletedAt: deleted.toISOString(),
+        daysLeft,
+      };
+    });
+  });
+}
+
 export async function getPropertyDetail(
   userId: string,
   workspaceId: string,
@@ -282,7 +330,13 @@ export async function getPropertyDetail(
     const [row] = await tx
       .select()
       .from(properties)
-      .where(and(eq(properties.id, propertyId), eq(properties.workspaceId, workspaceId)))
+      .where(
+        and(
+          eq(properties.id, propertyId),
+          eq(properties.workspaceId, workspaceId),
+          isNull(properties.deletedAt),
+        ),
+      )
       .limit(1);
 
     if (!row) return null;

@@ -10,6 +10,7 @@ import DraftPanel from '../DraftPanel';
 import MediaUploader from '../MediaUploader';
 import MediaTile from '../MediaTile';
 import WsSelect from '../WsSelect';
+import { trashProperty } from '../../../lib/actions/properties';
 import { properties, activity } from '../data';
 import { updateLocation } from '../../../lib/actions/properties';
 import ExtractPanel from '../ExtractPanel';
@@ -630,6 +631,29 @@ function ActivityTab({ property, live = false }) {
   );
 }
 
+function TrashButton({ propertyId }) {
+  const [state, action, pending] = useActionState(trashProperty, { status: 'idle' });
+  return (
+    <form
+      action={action}
+      onSubmit={(event) => {
+        if (!window.confirm('Move this property to trash? You can restore it within 30 days.')) event.preventDefault();
+      }}
+    >
+      <input type="hidden" name="propertyId" value={propertyId} />
+      <button type="submit" className="ws-btn is-quiet" disabled={pending}>
+        <Icon name="inquiries" size={16} />
+        {pending ? 'Moving…' : 'Move to trash'}
+      </button>
+      {state.status === 'error' ? (
+        <span className="ws-small" role="alert" style={{ color: '#b3261e', marginLeft: 8 }}>
+          {state.message}
+        </span>
+      ) : null}
+    </form>
+  );
+}
+
 export default function PropertyDetail({ id, property: provided = null, initialTab = 'overview', live = false, publicPath = null }) {
   const [tab, setTab] = useState(initialTab);
   const property = provided ?? properties.find((p) => p.id === id);
@@ -680,6 +704,7 @@ export default function PropertyDetail({ id, property: provided = null, initialT
               <Icon name="magic" size={16} />
               Draft copy
             </Link>
+            <TrashButton propertyId={property.id} />
           </div>
         ) : (
           <div style={{ display: 'flex', gap: 8 }}>

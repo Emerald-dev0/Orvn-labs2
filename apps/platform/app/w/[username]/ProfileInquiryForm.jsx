@@ -7,8 +7,26 @@ import { submitProfileInquiry } from './actions';
  * The public "Get in touch" form on a published profile. Mirrors the property inquiry form:
  * the confirmation never claims the owner has read it, and a failure says nothing was sent.
  */
-export default function ProfileInquiryForm({ username, businessName, contactEmail, requestToken }) {
+export default function ProfileInquiryForm({ username, businessName, contactEmail, contactPhone, requestToken }) {
   const [state, formAction, pending] = useActionState(submitProfileInquiry, { status: 'idle' });
+
+  const options = (
+    <div className="pub-contact-options" style={{ display: 'flex', flexWrap: 'wrap', gap: 8, margin: '4px 0 12px' }}>
+      <span className="pub-contact-chip" style={chipStyle}>
+        Chat here on ORREI
+      </span>
+      {contactEmail ? (
+        <a className="pub-contact-chip" style={chipStyle} href={`mailto:${contactEmail}`}>
+          Email {contactEmail}
+        </a>
+      ) : null}
+      {contactPhone ? (
+        <a className="pub-contact-chip" style={chipStyle} href={`tel:${contactPhone}`}>
+          Call {contactPhone}
+        </a>
+      ) : null}
+    </div>
+  );
 
   if (state.status === 'sent') {
     return (
@@ -22,11 +40,7 @@ export default function ProfileInquiryForm({ username, businessName, contactEmai
           Nothing else was shared with them. If you need to add something, reply to the same
           address rather than sending a second form.
         </p>
-        {contactEmail ? (
-          <p>
-            Prefer email? <a href={`mailto:${contactEmail}`} style={{ color: 'var(--lime)' }}>{contactEmail}</a>
-          </p>
-        ) : null}
+        {options}
       </div>
     );
   }
@@ -39,6 +53,7 @@ export default function ProfileInquiryForm({ username, businessName, contactEmai
           Your message goes straight to {businessName}. No account needed, and no one else sees
           what you write.
         </p>
+        {options}
       </div>
 
       <form action={formAction} className="pub-form" noValidate>
@@ -113,3 +128,14 @@ export default function ProfileInquiryForm({ username, businessName, contactEmai
     </div>
   );
 }
+const chipStyle = {
+  display: 'inline-flex',
+  alignItems: 'center',
+  padding: '6px 12px',
+  borderRadius: 999,
+  border: '1px solid var(--line)',
+  background: 'var(--white)',
+  fontSize: 13,
+  color: 'var(--ink)',
+  textDecoration: 'none',
+};

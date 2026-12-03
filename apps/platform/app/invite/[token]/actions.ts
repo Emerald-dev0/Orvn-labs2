@@ -3,6 +3,8 @@
 import { redirect } from 'next/navigation';
 import { requireUser } from '../../../lib/access';
 import { acceptInvitation, InvitationError } from '../../../lib/invitations';
+import { sendEmail } from '../../../lib/email';
+import { welcomeEmail } from '../../../lib/emails/welcome';
 import { inviteAcceptSchema } from '../../../lib/validation/invite';
 
 export type AcceptState = { status: 'idle' } | { status: 'error'; message: string };
@@ -50,6 +52,15 @@ export async function acceptInvite(
     }
     console.error('[invite] accept failed', { message });
     return { status: 'error', message: 'We could not open your workspace just now. Try again.' };
+  }
+
+  // They accepted and their workspace now exists: this is their first sign-in, so the welcome
+  // email goes out. A failure here must not block the redirect into the product, so it is logged
+  // and swallowed. The provider keys on `welcome:<address>`, so it is never sent twice.
+  try {
+    await sendEmail(await welcomeEmail({ to: viewer.email, name: viewer.name }));
+  } catch (error) {
+    console.error('[invite] welcome email failed', { message: (error as Error).message });
   }
 
   redirect('/onboarding');

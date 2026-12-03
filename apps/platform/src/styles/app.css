@@ -1161,3 +1161,22 @@
   .adm-side .adm-nav { display: flex; flex-wrap: wrap; gap: 6px; }
   .adm-who { display: none; }
 }
+
+/* ── Small-phone refinements (<= 640px) ───────────────────────────────── */
+@media (max-width: 640px) {
+  .ws-inbox { grid-template-columns: minmax(0, 1fr); }
+  .ws-side { width: min(86vw, 320px); }
+  .ws-main { padding: 14px 12px 72px; }
+  .ws-topbar { padding: 8px 12px; }
+  .ws-topbar .ws-search { display: none; }
+  .ws-row { grid-template-columns: 44px minmax(0, 1fr) auto; padding: 10px 12px; gap: 10px; }
+  .ws-row-thumb { width: 44px; height: 38px; }
+  .ws-row-title { font-size: 14px; }
+  .ws-tabs { overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch; }
+  .ws-tab { white-space: nowrap; }
+  .ws-head-actions { display: grid; grid-template-columns: 1fr; gap: 8px; }
+  .ws-head-actions .ws-btn { width: 100%; }
+  .ws-grid.is-2, .ws-grid.is-3, .ws-grid.is-4 { grid-template-columns: minmax(0, 1fr); }
+  .ws-card { padding: 14px; border-radius: 16px; }
+  .ws-fact-live-edit { flex-direction: column; align-items: stretch; }
+}

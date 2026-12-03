@@ -33,5 +33,9 @@ export const config = {
     '/w/:path*',
     '/invite/:path*',
     '/sign-in',
+    '/set-password',
+    '/forgot-password',
+    '/reset-password',
+    '/two-factor/:path*',
   ],
 };
