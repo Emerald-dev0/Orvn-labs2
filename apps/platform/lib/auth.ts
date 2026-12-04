@@ -1,7 +1,7 @@
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { nextCookies } from 'better-auth/next-js';
-import { magicLink, twoFactor } from 'better-auth/plugins';
+import { magicLink } from 'better-auth/plugins';
 import { APIError } from 'better-auth/api';
 import { db } from './db';
 import * as schema from '../db/schema';
@@ -41,8 +41,10 @@ async function deliver(message: Parameters<typeof sendEmail>[0]) {
  *   There is no open sign-up route to forget to disable.
  * - D01 (amended 2026-12-01 by the founder): the first sign-in is a magic link, which proves the
  *   address before anything exists. A new account is then required to set a password before it can
- *   use the product, and password + second factor is the way back in from then on. The magic link
- *   stays as a recovery path so nobody is locked out. AT-21 is rewritten to match.
+ *   use the product. The magic link stays as a recovery path so nobody is locked out.
+ * - Two-factor is withdrawn for now (founder instruction, 2026-12-04): the plugin, screens and the
+ *   gate that required it are gone. The `two_factor` table and `user.two_factor_enabled` stay in
+ *   the database so it can return without a destructive migration; nothing reads them.
  * - Sessions are httpOnly, secure in production, same-site lax, and rotate their expiry on use.
  * - The sign-in form always answers the same way, so the form cannot be used to enumerate
  *   which addresses have accounts.
@@ -98,7 +100,6 @@ export const auth = betterAuth({
       session: schema.session,
       account: schema.account,
       verification: schema.verification,
-      twoFactor: schema.twoFactor,
     },
   }),
 
@@ -152,7 +153,6 @@ export const auth = betterAuth({
       '/sign-in/magic-link': { window: 60 * 15, max: 5 },
       '/sign-in/email': { window: 60 * 15, max: 10 },
       '/request-password-reset': { window: 60 * 15, max: 5 },
-      '/two-factor/verify': { window: 60 * 15, max: 10 },
     },
   },
 
@@ -190,13 +190,6 @@ export const auth = betterAuth({
 
   plugins: [
     nextCookies(),
-    twoFactor({
-      issuer: 'ORREI',
-      // A magic-link account has no credential yet; allowPasswordless lets it enrol a second
-      // factor before a password exists. Once a password exists, it is required to change 2FA.
-      allowPasswordless: true,
-      accountLockout: { enabled: true, maxFailedAttempts: 10, durationSeconds: 15 * 60 },
-    }),
     magicLink({
       // D01: single-use link, 15-minute expiry.
       expiresIn: 60 * 15,

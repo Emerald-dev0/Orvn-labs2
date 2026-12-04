@@ -43,8 +43,6 @@ export default function SignIn({ next = '/dashboard', refused = false }) {
     try {
       const result = await authClient.signIn.email({ email, password, callbackURL: next });
       if (result?.error) throw result.error;
-      // A privileged account with 2FA is redirected to /two-factor/verify by the client plugin.
-      if (result?.data?.twoFactorRedirect) return;
       router.push(next);
     } catch {
       setStatus('idle');
@@ -217,9 +215,8 @@ export default function SignIn({ next = '/dashboard', refused = false }) {
                 <ShieldCheck size={20} strokeWidth={2} />
                 <h3>What happens when you sign in</h3>
                 <p>
-                  Your password opens your workspace. If your account has two-factor, a code from
-                  your authenticator comes next. A sign-in link works too, once, within fifteen
-                  minutes.
+                  Your password opens your workspace. A sign-in link works too, once, within
+                  fifteen minutes.
                 </p>
                 <p>
                   We do not tell anyone whether an address has an account here. If a link does not

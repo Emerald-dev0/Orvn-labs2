@@ -8,8 +8,8 @@ export const user = pgTable('user', {
   email: text('email').notNull().unique(),
   emailVerified: boolean('email_verified').notNull().default(false),
   image: text('image'),
-  // Two-factor plugin: whether this account has a second factor enrolled. The secret and
-  // backup codes live in the `twoFactor` table below, never on the user row.
+  // Two-factor plugin (withdrawn for now, 2026-12-04): whether this account had a second factor
+  // enrolled. Kept in step with migration 0010 so the feature can return; nothing reads it today.
   twoFactorEnabled: boolean('two_factor_enabled').notNull().default(false),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
@@ -18,10 +18,14 @@ export const user = pgTable('user', {
 /**
  * Two-factor enrolment: one row per user that has turned on TOTP.
  *
+ * The plugin is withdrawn for now (founder instruction, 2026-12-04), so nothing in the app reads
+ * or writes this table. It and `user.two_factor_enabled` stay in the schema because migration 0010
+ * is applied to the database; dropping them would be destructive and would need a new migration
+ * when the feature returns.
+ *
  * `secret` is the shared TOTP secret and `backupCodes` the hashed one-time codes; both are
- * `returned: false` in the plugin schema, so they never travel to the browser. The table is
- * reached only through Better Auth over the owner connection — it holds no tenant data and has
- * no RLS policy, the same as `user`, `session`, `account` and `verification`.
+ * `returned: false` in the plugin schema, so they never travel to the browser. The table holds no
+ * tenant data and has no RLS policy, the same as `user`, `session`, `account` and `verification`.
  */
 export const twoFactor = pgTable('two_factor', {
   id: text('id').primaryKey(),

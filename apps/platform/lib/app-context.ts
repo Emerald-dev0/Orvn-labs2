@@ -82,10 +82,10 @@ export async function loadAppContext(): Promise<AppContext> {
   const workspace = await getActiveWorkspace(viewer);
   if (!workspace) redirect('/no-workspace');
 
-  // Account-security gate (founder decision 2026-12-01): every account must set a password, and
-  // privileged accounts (operators, owners) must enrol a second factor, before the product opens.
-  // /set-password and /two-factor live outside this layout, so the detour cannot loop.
-  const gate = await accountSecurityGate(viewer, workspace.role, '/dashboard');
+  // Account-security gate (founder decision 2026-12-01): every account must set a password before
+  // the product opens. /set-password lives outside this layout, so the detour cannot loop.
+  // Two-factor is withdrawn for now (founder instruction, 2026-12-04); see lib/account-security.ts.
+  const gate = await accountSecurityGate(viewer, '/dashboard');
   if (!gate.ok) redirect(gate.next);
 
   // First-run gate: a fresh workspace sends everyone through the onboarding step until it is

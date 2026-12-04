@@ -29,8 +29,8 @@ export default async function OnboardingPage() {
   const workspace = await getActiveWorkspace(viewer);
   if (!workspace) redirect('/no-workspace');
 
-  // A first sign-in must set a password (and, for owners, a second factor) before onboarding.
-  const gate = await accountSecurityGate(viewer, workspace.role, '/onboarding');
+  // A first sign-in must set a password before onboarding.
+  const gate = await accountSecurityGate(viewer, '/onboarding');
   if (!gate.ok) redirect(gate.next);
 
   const [profile] = await withUserDb(viewer.userId, async (tx) =>

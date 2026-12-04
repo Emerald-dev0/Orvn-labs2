@@ -36,6 +36,5 @@ export const config = {
     '/set-password',
     '/forgot-password',
     '/reset-password',
-    '/two-factor/:path*',
   ],
 };

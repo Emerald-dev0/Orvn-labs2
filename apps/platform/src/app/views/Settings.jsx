@@ -48,7 +48,6 @@ function SampleSettings() {
           <Row label="Owner" value={`${ws.owner.name} · ${ws.owner.email}`} />
         </Card>
         <SignInCard email={ws.owner.email} connected={false} />
-        <TwoFactorCard enabled={false} required={false} />
         <PrivacyCard />
         <BillingCard />
         <SupportCard />
@@ -79,33 +78,6 @@ function SignInCard({ email, connected, passwordSet = true }) {
       </p>
       <a href="/forgot-password" className="ws-btn is-quiet is-sm" style={{ marginTop: 10 }}>
         Reset password
-      </a>
-    </Card>
-  );
-}
-
-/**
- * Two-factor management. Enrolment itself happens on /two-factor, outside the workspace layout,
- * where the authenticator secret and one-time backup codes are shown once.
- */
-function TwoFactorCard({ enabled = false, required = false }) {
-  return (
-    <Card>
-      <div className="ws-section-head">
-        <h2>Two-factor</h2>
-        <span className={enabled ? 'ws-status' : 'ws-status is-quiet'}>
-          {enabled ? 'On' : required ? 'Required' : 'Off'}
-        </span>
-      </div>
-      <p className="ws-small ws-muted" style={{ marginTop: 0 }}>
-        {enabled
-          ? 'Your account asks for a code from your authenticator when you sign in.'
-          : required
-            ? 'Your account handles sensitive records, so a second factor is required.'
-            : 'Optional for your account. An authenticator app adds an extra layer.'}
-      </p>
-      <a href="/two-factor" className="ws-btn is-quiet is-sm" style={{ marginTop: 10 }}>
-        {enabled ? 'Manage two-factor' : 'Set up two-factor'}
       </a>
     </Card>
   );
@@ -264,10 +236,6 @@ export default function Settings({ data = null, showNotifications = false }) {
         </Card>
 
         <SignInCard email={owner.email} connected passwordSet={security?.passwordSet ?? true} />
-        <TwoFactorCard
-          enabled={security?.twoFactorEnabled ?? false}
-          required={security?.twoFactorRequired ?? false}
-        />
         <SessionsCard />
         {showNotifications ? <NotificationsCard /> : null}
         <PrivacyCard />
