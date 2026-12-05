@@ -4,6 +4,10 @@ import Link from 'next/link';
 import { Icon } from '../icons';
 import { PageHead, Card, StatCard, StatusPill, EmptyState } from '../ui';
 import { properties, stats, activity, inquiries } from '../data';
+import { mediaUrl } from '../../../lib/images';
+
+const BLANK_THUMB =
+  'data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=';
 
 function CreateButton() {
   return (
@@ -61,7 +65,11 @@ export default function Dashboard({ empty = false, data = { stats, properties, i
           <div className="ws-list">
             {propertyRows.slice(0, 3).map((p) => (
               <Link key={p.id} href={`/properties/${p.id}`} className="ws-row" style={{ textDecoration: 'none' }}>
-                <img src={p.cover} alt="" className="ws-row-thumb" />
+                <img
+                  src={p.cover ? mediaUrl(p.cover, { width: 160 }) : BLANK_THUMB}
+                  alt=""
+                  className="ws-row-thumb"
+                />
                 <div>
                   <div className="ws-row-title">{p.title}</div>
                   <div className="ws-row-sub">{p.place} · {p.type}</div>
@@ -82,6 +90,10 @@ export default function Dashboard({ empty = false, data = { stats, properties, i
                 <h2>Needs your attention</h2>
                 <span className="ws-small ws-muted">{waiting.length}</span>
               </div>
+              <p className="ws-small ws-muted" style={{ margin: '0 0 4px' }}>
+                Drafts and facts awaiting review. The “Needs review” figure above counts only facts
+                that are still unreviewed.
+              </p>
               <div className="ws-stack" style={{ gap: 8 }}>
                 {waiting.map((p) => (
                   <Link

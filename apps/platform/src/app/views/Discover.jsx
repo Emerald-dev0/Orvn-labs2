@@ -100,9 +100,9 @@ export default function Discover({ cards, states, savedIds, q = '', role = '' })
         ) : (
           <EmptyState
             icon="search"
-            title="No professionals here yet"
-            body="Professionals appear here once they publish their profile. Publish yours so others can find you."
-            action={{ href: '/website', label: 'Complete your profile' }}
+            title="No other professionals here yet"
+            body="Profiles are being onboarded. When other verified professionals publish, they appear here. Your own profile is live and visible on its public page — you cannot connect to yourself."
+            action={{ href: '/website', label: 'View your public profile' }}
           />
         )
       ) : (

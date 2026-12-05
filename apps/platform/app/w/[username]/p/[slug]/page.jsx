@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import { after } from 'next/server';
 import { headers } from 'next/headers';
 import { getPublishedProperty } from '../../../../../lib/data/public-site';
-import { formatPrice, locationLabel } from '../../../../../lib/publication/snapshot';
+import { formatPrice, locationLabel, publicDescription, publicFacts } from '../../../../../lib/publication/snapshot';
 import { isLikelyBot, recordPropertyView, visitorHash } from '../../../../../lib/analytics';
 import { randomToken } from '../../../../../lib/crypto';
 import { isIndexable, visibilityOf } from '../../../../../lib/publication/visibility';
@@ -75,6 +75,8 @@ export default async function PublicPropertyPage({ params }) {
   const cover = snapshot.media[0]?.key ?? null;
   const gallery = snapshot.media.slice(1, 7);
   const price = formatPrice(snapshot.price);
+  const description = publicDescription(snapshot);
+  const facts = publicFacts(snapshot);
   const requestToken = randomToken(16);
 
   // Counting happens after the response is flushed: a metrics failure never costs a page.
@@ -144,7 +146,7 @@ export default async function PublicPropertyPage({ params }) {
                   <span>{locationLabel(snapshot)}</span>
                 </div>
                 <h1 className="pub-title">{snapshot.title}</h1>
-                {snapshot.description ? <p className="pub-lede">{snapshot.description}</p> : null}
+                {description ? <p className="pub-lede">{description}</p> : null}
               </div>
 
               <div className="pub-hero-side">
@@ -180,7 +182,7 @@ export default async function PublicPropertyPage({ params }) {
           </div>
         </section>
 
-        {snapshot.facts.length > 0 ? (
+        {facts.length > 0 ? (
           <section className="pub-section">
             <div className="pub-wrap">
               <div className="pub-section-head">
@@ -188,7 +190,7 @@ export default async function PublicPropertyPage({ params }) {
                 <span className="pub-h2-note">Approve-and-publish only</span>
               </div>
               <dl className="pub-facts">
-                {snapshot.facts.map((fact) => (
+                {facts.map((fact) => (
                   <div className="pub-fact" key={fact.key}>
                     <dt>{humanise(fact.key)}</dt>
                     <dd>{fact.value}</dd>

@@ -175,10 +175,15 @@ export default function AppShell({
           </div>
 
           <div className="ws-topbar-actions">
-            <button type="button" className="ws-icon-btn" aria-label="Notifications">
+            <Link
+              href="/network"
+              className="ws-icon-btn"
+              aria-label={connectionsPending > 0 ? `Notifications: ${connectionsPending} pending connection request${connectionsPending === 1 ? '' : 's'}` : 'Notifications'}
+              title="Notifications"
+            >
               <Icon name="bell" size={19} strokeWidth={1.7} />
-              <span className="ws-dot" aria-hidden="true" />
-            </button>
+              {connectionsPending > 0 ? <span className="ws-dot" aria-hidden="true" /> : null}
+            </Link>
             <Link href="/properties/new" className="ws-btn is-lime is-sm">
               <Icon name="add" size={16} strokeWidth={2.2} />
               Create property

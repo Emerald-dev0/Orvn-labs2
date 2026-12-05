@@ -9,7 +9,7 @@
  * browser and impossible to drift from the page it belongs to.
  */
 
-import { locationLabel, type PublicationSnapshot } from '../publication/snapshot';
+import { locationLabel, publicDescription, publicFacts, type PublicationSnapshot } from '../publication/snapshot';
 
 export type SheetSite = {
   businessName: string;
@@ -124,7 +124,8 @@ function sheetHead(snapshot: PublicationSnapshot, site: SheetSite, label: string
 export function renderDealSheet(snapshot: PublicationSnapshot, site: SheetSite, pageUrl: string): string {
   const price = formatPriceForPrint(snapshot);
   const cover = snapshot.media[0];
-  const facts = snapshot.facts
+  const description = publicDescription(snapshot);
+  const facts = publicFacts(snapshot)
     .map(
       (fact) =>
         `<tr><th>${escapeHtml(humaniseFactKey(fact.key))}</th><td>${escapeHtml(fact.value)}</td></tr>`,
@@ -157,7 +158,7 @@ export function renderDealSheet(snapshot: PublicationSnapshot, site: SheetSite, 
 
     <div class="body">
       <div>
-        ${snapshot.description ? `<p class="lede">${escapeHtml(snapshot.description)}</p>` : ''}
+        ${description ? `<h2 style="margin-top:0">Overview</h2><p class="lede">${escapeHtml(description)}</p>` : ''}
         ${facts ? `<h2 style="margin-top:7mm">Property facts</h2><table class="facts">${facts}</table>` : ''}
         ${
           site.contactEmail
@@ -196,13 +197,15 @@ export function renderBuyerSummary(snapshot: PublicationSnapshot, site: SheetSit
     '',
   ];
 
-  if (snapshot.description) {
-    lines.push(snapshot.description, '');
+  const description = publicDescription(snapshot);
+  const facts = publicFacts(snapshot);
+  if (description) {
+    lines.push(description, '');
   }
 
-  if (snapshot.facts.length > 0) {
+  if (facts.length > 0) {
     lines.push('FACTS');
-    for (const fact of snapshot.facts) {
+    for (const fact of facts) {
       lines.push(`${humaniseFactKey(fact.key)}: ${fact.value}`);
     }
     lines.push('');

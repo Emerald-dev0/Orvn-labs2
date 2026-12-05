@@ -5,6 +5,10 @@ import Link from 'next/link';
 import { Icon } from '../icons';
 import { PageHead, StatusPill, EmptyState } from '../ui';
 import { properties } from '../data';
+import { mediaUrl } from '../../../lib/images';
+
+const BLANK_THUMB =
+  'data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=';
 
 const FILTERS = [
   { id: 'all', label: 'All' },
@@ -97,7 +101,11 @@ export default function Properties({ empty = false, items = properties }) {
         <div className="ws-list">
           {rows.map((p) => (
             <Link key={p.id} href={`/properties/${p.id}`} className="ws-row" style={{ textDecoration: 'none' }}>
-              <img src={p.cover} alt="" className="ws-row-thumb" />
+              <img
+                src={p.cover ? mediaUrl(p.cover, { width: 160 }) : BLANK_THUMB}
+                alt=""
+                className="ws-row-thumb"
+              />
               <div>
                 <div className="ws-row-title">{p.title}</div>
                 <div className="ws-row-sub">
@@ -106,7 +114,9 @@ export default function Properties({ empty = false, items = properties }) {
               </div>
               <div className="ws-row-cell is-price">
                 <strong>{p.price}</strong>
-                <div className="ws-row-sub">{p.priceVisibility === 'on_request' ? 'on request' : 'asking'}</div>
+                {p.priceVisibility === 'on_request' ? null : (
+                  <div className="ws-row-sub">asking</div>
+                )}
               </div>
               <div className="ws-row-cell">
                 <StatusPill status={p.status} />

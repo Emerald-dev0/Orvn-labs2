@@ -1,8 +1,9 @@
 'use client';
 
 import { mediaUrl } from '../../../lib/images';
-import { useActionState, useState } from 'react';
+import { useActionState, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { Icon } from '../icons';
 import { PageHead, Card, StatusPill, Tabs, FactRow, EmptyState } from '../ui';
 import VisibilityControl from '../VisibilityControl';
@@ -15,6 +16,9 @@ import { properties, activity } from '../data';
 import { updateLocation } from '../../../lib/actions/properties';
 import ExtractPanel from '../ExtractPanel';
 import FactControls from '../FactControls';
+
+const BLANK_THUMB =
+  'data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=';
 
 const DISCLOSURE_LABEL = {
   exact: 'Exact address',
@@ -452,15 +456,23 @@ function DealSheet({ property, live = false, publicPath = null }) {
           </h3>
           <div className="ws-small ws-muted">{property.place} · Approximate location</div>
           <img
-            src={property.cover}
+            src={property.cover ? mediaUrl(property.cover, { width: 960 }) : BLANK_THUMB}
             alt=""
-            style={{ width: '100%', aspectRatio: '16/9', objectFit: 'cover', borderRadius: 10, marginTop: 12 }}
+            style={{ width: '100%', aspectRatio: '16/9', objectFit: 'cover', borderRadius: 10, marginTop: 12, background: 'var(--bone)' }}
           />
           <div className="ws-facts" style={{ marginTop: 10 }}>
             {property.facts.slice(0, 5).map((f) => (
-              <div className="ws-fact" key={f.key} style={{ gridTemplateColumns: 'minmax(0,1fr) auto' }}>
-                <span className="ws-fact-key">{f.key}</span>
-                <span className="ws-fact-value">{f.value || '—'}</span>
+              <div
+                className="ws-fact"
+                key={f.key}
+                style={{ gridTemplateColumns: 'minmax(0, 1fr) auto', alignItems: 'start' }}
+              >
+                <span className="ws-fact-key" style={{ overflowWrap: 'anywhere', wordBreak: 'break-word' }}>
+                  {f.key}
+                </span>
+                <span className="ws-fact-value" style={{ textAlign: 'right', paddingLeft: 12 }}>
+                  {f.value || '—'}
+                </span>
               </div>
             ))}
           </div>
@@ -633,6 +645,13 @@ function ActivityTab({ property, live = false }) {
 
 function TrashButton({ propertyId }) {
   const [state, action, pending] = useActionState(trashProperty, { status: 'idle' });
+  const router = useRouter();
+
+  // On success the property leaves every live list, so go to the trash screen where it can be restored.
+  useEffect(() => {
+    if (state.status === 'ok') router.push('/trash');
+  }, [state.status, router]);
+
   return (
     <form
       action={action}

@@ -217,3 +217,28 @@ export function formatPrice(price: SnapshotPrice, currencySymbols: Record<string
   const cents = fraction.replace(/0+$/, '');
   return `${symbol}${grouped}${cents ? `.${cents.padEnd(2, '0')}` : ''}`;
 }
+
+/**
+ * Internal review/draft markers that must never appear on a live public page. A published page
+ * that calls itself a "private draft" or "probate review required" is a contradiction, so these
+ * lines are stripped from public copy at render time (the stored record is left untouched).
+ */
+const INTERNAL_COPY_MARKER =
+  /\b(private\s+draft|probate\s+review\s+required|distribution\s*:\s*private\s+working\s+draft|working\s+draft\s+only|internal\s+review\s+required|not\s+for\s+distribution)\b/i;
+
+/** The description as it may be shown publicly: internal draft/probate markers removed. */
+export function publicDescription(snapshot: PublicationSnapshot): string {
+  const text = (snapshot.description ?? '').trim();
+  if (!text) return '';
+  return text
+    .split(/\r?\n/)
+    .filter((line) => !INTERNAL_COPY_MARKER.test(line))
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
+/** The facts as they may be shown publicly: any fact carrying an internal marker is left out. */
+export function publicFacts(snapshot: PublicationSnapshot): SnapshotFact[] {
+  return snapshot.facts.filter((fact) => !INTERNAL_COPY_MARKER.test(`${fact.key} ${fact.value}`));
+}

@@ -21,6 +21,36 @@ export default function ExtractPanel({ propertyId }) {
   const [acceptState, accept, accepting] = useActionState(acceptExtractionAction, { status: 'idle' });
   const [checked, setChecked] = useState({});
   const [decisions, setDecisions] = useState({});
+  const [inputNotes, setInputNotes] = useState('');
+  const [slow, setSlow] = useState(false);
+
+  // Keep the pasted notes on this device so a reload or a failed attempt never loses them.
+  const notesKey = `orrei:extract-notes:${propertyId}`;
+  useEffect(() => {
+    try {
+      const saved = sessionStorage.getItem(notesKey);
+      if (saved) setInputNotes(saved);
+    } catch {
+      /* storage unavailable — the controlled value still survives re-renders */
+    }
+  }, [notesKey]);
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(notesKey, inputNotes);
+    } catch {
+      /* ignore */
+    }
+  }, [inputNotes, notesKey]);
+
+  // If the service is slow, say so instead of leaving the button on "Extracting…" forever.
+  useEffect(() => {
+    if (!extracting && !extractingFile) {
+      setSlow(false);
+      return undefined;
+    }
+    const timer = setTimeout(() => setSlow(true), 30_000);
+    return () => clearTimeout(timer);
+  }, [extracting, extractingFile]);
 
   // Either source (pasted notes or an uploaded PDF) fills the same review list.
   const sourceState = fileState.status === 'ok' ? fileState : state;
@@ -132,17 +162,38 @@ export default function ExtractPanel({ propertyId }) {
           rows={5}
           maxLength={20000}
           className="ws-input"
-          placeholder={'4 bed 3 bath, ~2,200 sq ft, lot 0.21 acres fee simple\nAsking $480,000, HOA $95/month\nSeller says roof 2019, AC unknown\nSource: call with Marcus, 12 Nov'}
+          value={inputNotes}
+          onChange={(event) => setInputNotes(event.target.value)}
+          placeholder={'e.g. 4 bed 3 bath, ~2,200 sq ft, lot 0.21 acres fee simple\nAsking $480,000, HOA $95/month\nSeller says roof 2019, AC unknown\nSource: call with Marcus, 12 Nov'}
           style={{ width: '100%', resize: 'vertical', lineHeight: 1.6 }}
           aria-label="Paste notes to extract facts from"
         />
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
           <button type="submit" className="ws-btn is-dark" disabled={extracting}>
             <Icon name="magic" size={15} />
             {extracting ? 'Extracting…' : 'Extract facts'}
           </button>
+          {inputNotes ? (
+            <button
+              type="button"
+              className="ws-btn is-ghost is-sm"
+              onClick={() => setInputNotes('')}
+              disabled={extracting}
+            >
+              Clear
+            </button>
+          ) : null}
           <span className="ws-small ws-muted">Notes go to the drafting service; the record is untouched until you accept.</span>
         </div>
+        {slow ? (
+          <div className="ws-callout is-warn" role="status">
+            <Icon name="alert" size={16} />
+            <div>
+              <strong>This is taking longer than usual.</strong>
+              <p>Your notes are kept on this device. Keep waiting, or reload and try again — nothing is lost and nothing has been saved.</p>
+            </div>
+          </div>
+        ) : null}
       </form>
 
       {state.status === 'error' ? (

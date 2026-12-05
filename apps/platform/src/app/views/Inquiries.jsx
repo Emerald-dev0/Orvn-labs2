@@ -14,7 +14,7 @@ export default function Inquiries({ empty = false, items: provided = inquiries, 
   const items = empty ? [] : provided;
   const selected = items.find((i) => i.id === selectedId) ?? items[0];
 
-  if (empty) {
+  if (empty || items.length === 0) {
     return (
       <>
         <PageHead
