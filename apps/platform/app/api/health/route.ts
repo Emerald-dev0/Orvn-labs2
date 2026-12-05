@@ -1,4 +1,5 @@
 import { missingProductionConfig, serverEnv } from '@/lib/env';
+import { draftingConfigured } from '@/lib/ai/groq';
 import { storageConfigured } from '@/lib/storage';
 
 /**
@@ -23,7 +24,7 @@ export async function GET() {
     storage: storageConfigured(),
     analyticsSalt: Boolean(env.ANALYTICS_HASH_SALT && env.ANALYTICS_HASH_SALT.length >= 16),
     // Optional capabilities, reported so nobody has to read the env file to know.
-    drafting: Boolean(env.GROQ_API_KEY),
+    drafting: draftingConfigured(),
   };
 
   const ok = missing.length === 0;

@@ -40,6 +40,11 @@ const schema = z.object({
   R2_BUCKET: optionalString,
 
   // Drafting. Optional: without a key the drafting panel says so instead of inventing text.
+  // Provider is OpenAI-compatible; defaults to Gemini 3.8 Flash on Google's endpoint.
+  AI_BASE_URL: optionalString,
+  AI_API_KEY: optionalString,
+  AI_MODEL: optionalString,
+  // Legacy Groq settings, still honoured as a fallback for the key and model.
   GROQ_API_KEY: optionalString,
   GROQ_MODEL: optionalString,
 

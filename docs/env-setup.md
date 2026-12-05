@@ -41,7 +41,9 @@ So `npm run db:status`, `db:migrate`, `db:policies` and `npm run invite` work wi
 | `CALDER_API_KEY` | `calder_sk_live_…` | Calder → project `proj_dd2355404c90` → **API keys** → create one. The full key is shown once |
 | `MAIL_FROM` | `hello@orvnlabs.com` (bare: no name, no `<>`, no quotes) | only after that address exists as a **sender identity** in Calder (§4) |
 | `EARLY_ACCESS_INBOX` | `hello@orvnlabs.com` | one inbox for everything — the same address the site publishes (§5 forwards it to your Gmail) |
-| `GROQ_API_KEY` | `gsk_…` | `console.groq.com` → API Keys. Optional: without it the drafting panel says so instead of inventing text |
+| `AI_API_KEY` | your provider key (Google `AIza…` for Gemini) | Google AI Studio → API keys, or your Kilo Gateway key. Optional: without it the drafting panel says so instead of inventing text |
+| `AI_BASE_URL` | `https://generativelanguage.googleapis.com/v1beta/openai/chat/completions` | only to change provider; must be an OpenAI-compatible chat endpoint |
+| `AI_MODEL` | `gemini-3.8-flash` | the model id your provider expects |
 
 `MAIL_FROM` note: it must match a **verified sender identity** in Calder, character for character on the
 address. The dashboard currently lists one identity, `intakeorvn`. Until you add `hello@orvnlabs.com`,
